@@ -60,7 +60,9 @@
     },
     {
       "matchManagers": [
-        "docker"
+        "kubernetes",
+        "flux",
+        "custom.regex"
       ],
       "enabled": true,
       "groupName": "docker dependencies"
