@@ -4,6 +4,10 @@ metadata:
   name: authentik-postgres
 spec:
   instances: 3
+  # Pinned explicitly so a CNPG operator upgrade can't change the postgres
+  # version (the operator's default image applies when this is unset).
+  # renovate: datasource=docker
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.4-system-trixie
   plugins:
     - name: barman-cloud.cloudnative-pg.io
       isWALArchiver: true
