@@ -1,0 +1,101 @@
+---
+# snowmap API (github.com/unshade/snowmap). Stateless: everything lives in the "snowmap"
+# database on the shared general-postgres cluster (apps/postgres). The migrate init
+# container applies the schema on every rollout. Pre-1.0: breaking schema changes are
+# expected and the database may be wiped (drop the Database object's data, restart).
+#
+# Images are pinned tag@digest; Renovate proposes bumps when snowmap releases.
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+spec:
+  selector:
+    app: api
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  labels:
+    app: api
+spec:
+  replicas: 1
+  # Recreate so two versions never migrate the database at once.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: ghcr-pull
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: migrate
+          image: ghcr.io/unshade/snowmap-api:0.1.0@sha256:152102f6da642ee0fe96e600fb20754100f9a8952a4972815a7b35f445dc079e
+          args: ["migrate", "up"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          env:
+            - name: SNOWMAP_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: snowmap-database
+                  key: database-url
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+      containers:
+        - name: api
+          image: ghcr.io/unshade/snowmap-api:0.1.0@sha256:152102f6da642ee0fe96e600fb20754100f9a8952a4972815a7b35f445dc079e
+          args: ["serve"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          env:
+            - name: SNOWMAP_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: snowmap-database
+                  key: database-url
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi

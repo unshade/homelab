@@ -109,3 +109,16 @@ spec:
   name: umami
   owner: umami
   databaseReclaimPolicy: retain
+---
+# snowmap (github.com/unshade/snowmap) - single database, no extensions needed yet.
+# Pre-1.0 test deployment: the schema may be reset by dropping and recreating this database.
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: snowmap
+spec:
+  cluster:
+    name: general-postgres
+  name: snowmap
+  owner: snowmap
+  databaseReclaimPolicy: retain

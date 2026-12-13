@@ -5,6 +5,7 @@ namespace: postgres
 resources:
   - namespace.yaml
   - secret-sops.yaml
+  - snowmap-postgres-credentials-sops.yaml
   - backup-secret-sops.yaml
   - cluster.yaml
   - backup.yaml

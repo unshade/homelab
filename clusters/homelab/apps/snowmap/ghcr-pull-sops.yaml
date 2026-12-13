@@ -1,0 +1,27 @@
+apiVersion: v1
+data:
+    .dockerconfigjson: ENC[AES256_GCM,data:1FNG9+GHRlCOYaziWgohQqJkujIn8EXR4zRp1jmS66xvvgxr4Qp0L3+rKeLENjdg9VA9bCUy5Wn4jk3XXUqMc0pExgqT14cmKWQuqszbqRhPAL1oDhQ2hTJh0jdiVebVjGI+I/hvFr4Nljfh5zq58rkieo8w5ujV3Xghp7bnJI+Q6DS1WAmqgw6VkOTlMirlTDir4RLa04dJJ0NfwYN2mWlmL6lZmHyLVCOXsLoU7pnHrS32XQOscIKd2iWIswsdtLcchGreeJmlUUmy7DrQl1CMihSGzgVrnDVIVbUZriVwO7ChyOsbHw==,iv:NG5h/p1y2QmhriU+G1ESvOWMDbHvEiTlCRvyD6rDReU=,tag:WSw+B2jWNLzvXQWyI1FU5A==,type:str]
+kind: Secret
+metadata:
+    creationTimestamp: null
+    name: ghcr-pull
+    namespace: snowmap
+type: kubernetes.io/dockerconfigjson
+sops:
+    encrypted_regex: ^(data|stringData|secrets)$
+    lastmodified: "2026-12-13T10:57:12Z"
+    mac: ENC[AES256_GCM,data:N2d4eh3Kk5EGTmqhPJFBjdYVdx0I353uw75DCXz5VLannPxxIYV/zT59x0zvx34QjbPHvSv+7HUgA+lxFhOLF2PBadn9SwN1yn7xhmp0AuWa9S98StcfhGe2TBms2B+yLaH/KPUwn/DUn6jlK+tvIJDB2kjmNj+hwuLlsnkB9tk=,iv:+0Z1Cm997MDHA8EiZahSjd0b1tpL7T58BSsJZbmLUMI=,tag:NSIeHt1rviRLTHgR7mTaag==,type:str]
+    pgp:
+        - created_at: "2026-12-13T10:57:11Z"
+          enc: |-
+            -----BEGIN PGP MESSAGE-----
+
+            hF4Dk7dKfW9EQIESAQdAAfNAPrTD120iCwy7XUzGV+++r3Jviyo1B9Gx5AvJcEcw
+            GOBBY9No1VS6J47sMNKjAK5Q2itbJXguRJP8bzybtYZ6QfmskMwUMfqhHbrE+/n1
+            1GgBCQIQGZnl0EGPy3kPCjh71P2HUAarluEb6/g0/om3DdnDM7WBqZ6rT3MkCyR3
+            lKcTEp22Wk48aE8Rgtx/G9mKTDKevrabL1HEFMBk1CN7mpVMVnlT0K4ZtBpovuym
+            zuVkx1NpYR89Lw==
+            =o8yY
+            -----END PGP MESSAGE-----
+          fp: 0838E38422232D44B96B6C7659A7C95E7A016E5A
+    version: 3.13.3

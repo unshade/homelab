@@ -82,3 +82,17 @@ spec:
   databaseRoleReclaimPolicy: retain
   passwordSecret:
     name: umami-postgres-credentials
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: snowmap
+spec:
+  cluster:
+    name: general-postgres
+  name: snowmap
+  login: true
+  createdb: false
+  databaseRoleReclaimPolicy: retain
+  passwordSecret:
+    name: snowmap-postgres-credentials

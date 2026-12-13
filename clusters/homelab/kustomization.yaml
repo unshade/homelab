@@ -31,3 +31,4 @@ resources:
   - ./kustomizations/tailscale.yaml
   - ./kustomizations/radar.yaml
   - ./kustomizations/website.yaml
+  - ./kustomizations/snowmap.yaml

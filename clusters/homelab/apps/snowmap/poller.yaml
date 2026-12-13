@@ -1,0 +1,53 @@
+---
+# Polls the resort feeds (Skiplan lift/piste status + conditions, Skaping webcams) every
+# 5 minutes and writes them to Postgres. Single replica on purpose: the feeds are public and
+# we poll politely.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: poller
+  labels:
+    app: poller
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: poller
+  template:
+    metadata:
+      labels:
+        app: poller
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: ghcr-pull
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: poller
+          image: ghcr.io/unshade/snowmap-api:0.1.0@sha256:152102f6da642ee0fe96e600fb20754100f9a8952a4972815a7b35f445dc079e
+          args: ["poll", "live"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          env:
+            - name: SNOWMAP_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: snowmap-database
+                  key: database-url
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
