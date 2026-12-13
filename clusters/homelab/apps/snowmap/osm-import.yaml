@@ -36,7 +36,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: import
-              image: ghcr.io/unshade/snowmap-api:0.4.0@sha256:33491c5ed1262fd9b13360cad6ce6bb885ca6ef9e5d387b05db8db4d4ae739dd
+              image: ghcr.io/unshade/snowmap-api:0.6.0@sha256:6c4b982f17720f2e751ac31a98edec69df82a01d73192f6a84a77c165a25aedb
               args: ["ingest", "all"]
               securityContext:
                 allowPrivilegeEscalation: false
