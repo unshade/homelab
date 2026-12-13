@@ -40,7 +40,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: web
-          image: ghcr.io/unshade/snowmap-web:0.2.0@sha256:1e99d0d4a190d9b4a8c38d50132f10039246ebe2ce1d975e613bcdacf84f5e5c
+          image: ghcr.io/unshade/snowmap-web:0.3.1@sha256:8f93af07a6a67a6de39ec8a036b97ad9ffc766d785d8960b22e441218f593e85
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
