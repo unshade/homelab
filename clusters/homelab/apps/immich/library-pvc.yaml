@@ -7,6 +7,11 @@ apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: immich-library
+  annotations:
+    # Opts this PVC into K8up's off-site backup (apps/immich-backup/). K8up
+    # runs with skipWithoutAnnotation, so it ignores every PVC lacking this.
+    # K8up mounts the volume read-only; do not point a K8up Restore at it.
+    k8up.io/backup: "true"
 spec:
   storageClassName: nfs
   accessModes:

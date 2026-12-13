@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Deployed INTO the immich namespace (owned by the immich Kustomization) so the
+# K8up jobs can mount the existing immich-library PVC. Kept as its own Flux
+# Kustomization so a K8up problem can never block Immich's own reconcile.
+namespace: immich
+
+resources:
+  - s3-secret-sops.yaml
+  - restic-secret-sops.yaml
+  - schedule.yaml

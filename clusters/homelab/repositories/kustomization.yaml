@@ -12,3 +12,4 @@ resources:
   - ./helm/csi-driver-nfs.yaml
   - ./helm/tailscale.yaml
   - ./helm/radar.yaml
+  - ./helm/k8up.yaml

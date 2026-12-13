@@ -1,0 +1,49 @@
+---
+# Off-site backup of the Immich library (originals, thumbs, encoded video,
+# Immich's own DB dumps in backups/) to Infomaniak Swiss Backup, bucket
+# `immich-library`, as an encrypted restic repository. The Postgres database
+# is covered separately by the CNPG/Barman backup (apps/immich/backup.yaml);
+# a full restore needs both.
+#
+# Backs up the PVC immich/immich-library (the only PVC annotated for K8up; the
+# operator ignores all others). K8up mounts it read-only. Never create a K8up
+# Restore targeting that PVC - restore into a scratch PVC instead.
+#
+# Timing (cluster time): Immich DB dump 02:00, Longhorn + CNPG 03:00, this
+# backup 04:30 so it picks up the fresh Immich dump without overlapping them.
+#
+# `prune` only deletes old restic snapshots inside the S3 bucket - it never
+# touches the NAS data. The repo password lives in restic-secret-sops.yaml;
+# keep a copy outside the cluster, without it the backup is unreadable.
+apiVersion: k8up.io/v1
+kind: Schedule
+metadata:
+  name: immich-library
+spec:
+  backend:
+    s3:
+      endpoint: https://s3.swiss-backup02.infomaniak.com
+      bucket: immich-library
+      accessKeyIDSecretRef:
+        name: immich-backup-s3
+        key: ACCESS_KEY_ID
+      secretAccessKeySecretRef:
+        name: immich-backup-s3
+        key: ACCESS_SECRET_KEY
+    repoPasswordSecretRef:
+      name: immich-backup-restic
+      key: password
+  backup:
+    schedule: "30 4 * * *"
+    successfulJobsHistoryLimit: 3
+    failedJobsHistoryLimit: 3
+  prune:
+    schedule: "30 5 * * 0"
+    retention:
+      keepDaily: 7
+      keepWeekly: 4
+      keepMonthly: 12
+  check:
+    schedule: "30 6 * * 0"
+    successfulJobsHistoryLimit: 3
+    failedJobsHistoryLimit: 3
