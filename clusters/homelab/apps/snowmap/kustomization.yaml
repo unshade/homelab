@@ -8,6 +8,7 @@ resources:
   - ghcr-pull-sops.yaml
   - api.yaml
   - poller.yaml
+  - osm-import.yaml
   - web.yaml
   - route.yaml
   - network-policy.yaml

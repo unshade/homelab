@@ -1,0 +1,58 @@
+---
+# Seeds and refreshes lifts and pistes from OpenStreetMap (they are not part of the live feeds,
+# so a fresh database shows an empty map). Imports every resort, one Overpass request every
+# 15 s, each retried 3 times; a failed import leaves the previous data in place.
+# Runs monthly; run it once by hand after the first deploy:
+#   kubectl -n snowmap create job osm-import-manual --from=cronjob/osm-import
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: osm-import
+spec:
+  schedule: "0 3 1 * *"
+  timeZone: Europe/Paris
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 3600
+      ttlSecondsAfterFinished: 604800
+      template:
+        metadata:
+          labels:
+            app: osm-import
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          imagePullSecrets:
+            - name: ghcr-pull
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: import
+              image: ghcr.io/unshade/snowmap-api:0.2.0@sha256:0c9f45f894c1e51756c723247411c96e48c77fb08ae6f3f354dceda1d68a0c40
+              args: ["ingest", "all"]
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              env:
+                - name: SNOWMAP_DATABASE_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: snowmap-database
+                      key: database-url
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  cpu: 200m
+                  memory: 128Mi
