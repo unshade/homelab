@@ -7,7 +7,7 @@ spec:
   # Pinned explicitly so a CNPG operator upgrade can't change the postgres
   # version (the operator's default image applies when this is unset).
   # renovate: datasource=docker
-  imageName: ghcr.io/cloudnative-pg/postgresql:18.4-system-trixie
+  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie
   plugins:
     - name: barman-cloud.cloudnative-pg.io
       isWALArchiver: true
