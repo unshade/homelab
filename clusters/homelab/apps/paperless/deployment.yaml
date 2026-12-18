@@ -30,6 +30,10 @@ spec:
         app: paperless
     spec:
       automountServiceAccountToken: false
+      # Without this, the Service named "paperless" injects PAPERLESS_PORT=
+      # tcp://<ip>:80 into the pod, which Paperless reads as its own port
+      # setting and the web server crash-loops ("--port ... not a valid integer").
+      enableServiceLinks: false
       securityContext:
         runAsUser: 1000
         runAsGroup: 1000
