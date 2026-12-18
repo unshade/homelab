@@ -4,6 +4,7 @@
 # primary) and its own Redis. No internet: OCR, thumbnails and the index are
 # all local, and the update check is off by default. If a feature ever needs
 # the internet it shows up as connection timeouts in the paperless logs.
+# The one exception is HTTPS to public addresses, for the authentik OIDC login.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -56,6 +57,21 @@ spec:
               app: paperless-redis
       ports:
         - port: 6379
+          protocol: TCP
+    # OIDC: Paperless itself calls auth.nstnr.com (discovery, token exchange,
+    # JWKS). It resolves to the public address, so allow 443 to public IPs
+    # only (private ranges excluded) rather than pinning an IP that can change.
+    # A timeout on SSO login in the paperless logs means this rule is wrong.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
+      ports:
+        - port: 443
           protocol: TCP
 ---
 # paperless-redis: only paperless may connect.

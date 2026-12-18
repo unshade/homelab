@@ -107,6 +107,20 @@ spec:
                   name: paperless-secrets
                   key: admin-password
             # --- behaviour ---
+            # SSO via authentik (OIDC). The provider JSON, including the client
+            # secret, lives in the SOPS secret. Redirect URI in authentik:
+            # https://paperless.nstnr.com/accounts/oidc/authentik/login/callback/
+            - name: PAPERLESS_APPS
+              value: allauth.socialaccount.providers.openid_connect
+            - name: PAPERLESS_SOCIALACCOUNT_PROVIDERS
+              valueFrom:
+                secretKeyRef:
+                  name: paperless-secrets
+                  key: socialaccount-providers
+            # Creates a Paperless user on first SSO login. Who may log in is
+            # decided by the application's policy/group bindings in authentik.
+            - name: PAPERLESS_SOCIAL_AUTO_SIGNUP
+              value: "true"
             - name: PAPERLESS_TIME_ZONE
               value: Europe/Paris
             - name: PAPERLESS_OCR_LANGUAGE
