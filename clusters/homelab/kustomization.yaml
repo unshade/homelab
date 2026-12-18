@@ -26,6 +26,8 @@ resources:
   - ./kustomizations/immich.yaml
   - ./kustomizations/k8up.yaml
   - ./kustomizations/immich-backup.yaml
+  - ./kustomizations/paperless.yaml
+  - ./kustomizations/paperless-k8up.yaml
   - ./kustomizations/jellystat.yaml
   - ./kustomizations/umami.yaml
   - ./kustomizations/tailscale.yaml

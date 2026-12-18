@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Deployed INTO the paperless namespace (owned by the paperless Kustomization,
+# no Namespace object here) so the K8up jobs can mount the paperless-storage
+# PVC. Its own Flux Kustomization so a K8up problem can never block
+# Paperless' reconcile.
+namespace: paperless
+
+resources:
+  - s3-secret-sops.yaml
+  - restic-secret-sops.yaml
+  - schedule.yaml

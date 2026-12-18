@@ -1,0 +1,182 @@
+---
+# Paperless-ngx (docs.paperless-ngx.com) - document management with OCR.
+#   - metadata/users/tags: "paperless" database on the shared general-postgres
+#     (apps/postgres), so it is covered by the CNPG Barman backup
+#   - documents + consume inbox: NFS PVC paperless-storage (storage.yaml),
+#     backed up off-site by K8up (apps/paperless-k8up)
+#   - search index/model: Longhorn PVC paperless-data (rebuildable)
+#   - task broker: paperless-redis (redis.yaml)
+# Single container runs webserver + celery + consumer (the official image).
+# Runs rootless (uid 1000) per the upstream "Rootless" docs section; that mode
+# forbids PAPERLESS_OCR_LANGUAGES (extra languages) - French/English/German/
+# Italian/Spanish are already in the image.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: paperless
+  labels:
+    app: paperless
+spec:
+  replicas: 1
+  # Recreate: RWO data volume, and never two versions migrating the DB at once.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: paperless
+  template:
+    metadata:
+      labels:
+        app: paperless
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: paperless
+          image: ghcr.io/paperless-ngx/paperless-ngx:3.6.2@sha256:c73251886e7a45378371a3995a8dd29868e2e0473b02caf8c1da40f24df52628
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          env:
+            # --- database (v3 defaults to sqlite: engine must be explicit) ---
+            - name: PAPERLESS_DBENGINE
+              value: postgresql
+            - name: PAPERLESS_DBHOST
+              value: general-postgres-rw.postgres.svc.cluster.local
+            - name: PAPERLESS_DBPORT
+              value: "5432"
+            - name: PAPERLESS_DBNAME
+              value: paperless
+            - name: PAPERLESS_DBUSER
+              value: paperless
+            - name: PAPERLESS_DBPASS
+              valueFrom:
+                secretKeyRef:
+                  name: paperless-secrets
+                  key: db-password
+            # replaces the deprecated PAPERLESS_DBSSLMODE
+            - name: PAPERLESS_DB_OPTIONS
+              value: sslmode=require
+            - name: PAPERLESS_REDIS
+              value: redis://paperless-redis:6379
+            # --- paths ---
+            # Documents and the consume inbox share the one NFS PVC; both
+            # directories are created by the image's init on first start.
+            - name: PAPERLESS_MEDIA_ROOT
+              value: /usr/src/paperless/storage/media
+            - name: PAPERLESS_CONSUMPTION_DIR
+              value: /usr/src/paperless/storage/consume
+            # inotify does not work on NFS: poll the consume dir instead.
+            - name: PAPERLESS_CONSUMER_POLLING_INTERVAL
+              value: "60"
+            - name: PAPERLESS_CONSUMER_RECURSIVE
+              value: "true"
+            # --- web / proxy (TLS ends at Envoy Gateway) ---
+            - name: PAPERLESS_URL
+              value: https://paperless.nstnr.com
+            - name: PAPERLESS_PROXY_SSL_HEADER
+              value: '["HTTP_X_FORWARDED_PROTO", "https"]'
+            - name: PAPERLESS_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: paperless-secrets
+                  key: secret-key
+            # Creates the superuser on first start only (never changes an
+            # existing user's password): change it in the UI afterwards.
+            - name: PAPERLESS_ADMIN_USER
+              valueFrom:
+                secretKeyRef:
+                  name: paperless-secrets
+                  key: admin-user
+            - name: PAPERLESS_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: paperless-secrets
+                  key: admin-password
+            # --- behaviour ---
+            - name: PAPERLESS_TIME_ZONE
+              value: Europe/Paris
+            - name: PAPERLESS_OCR_LANGUAGE
+              value: fra+eng
+            # Keep CPU bounded on the shared nodes: one web worker, one
+            # celery worker with two threads.
+            - name: PAPERLESS_WEBSERVER_WORKERS
+              value: "1"
+            - name: PAPERLESS_TASK_WORKERS
+              value: "1"
+            - name: PAPERLESS_THREADS_PER_WORKER
+              value: "2"
+          ports:
+            - name: http
+              containerPort: 8000
+          # Host header pinned: with PAPERLESS_URL set, Django only accepts
+          # that host, and kubelet would otherwise probe with the pod IP.
+          startupProbe:
+            httpGet:
+              path: /accounts/login/
+              port: http
+              httpHeaders:
+                - name: Host
+                  value: paperless.nstnr.com
+            periodSeconds: 10
+            # first boot runs all migrations
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /accounts/login/
+              port: http
+              httpHeaders:
+                - name: Host
+                  value: paperless.nstnr.com
+            periodSeconds: 15
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /accounts/login/
+              port: http
+              httpHeaders:
+                - name: Host
+                  value: paperless.nstnr.com
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+          resources:
+            requests:
+              cpu: 250m
+              memory: 1Gi
+            limits:
+              cpu: "2"
+              memory: 3Gi
+          volumeMounts:
+            - name: data
+              mountPath: /usr/src/paperless/data
+            - name: storage
+              mountPath: /usr/src/paperless/storage
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: paperless-data
+        - name: storage
+          persistentVolumeClaim:
+            claimName: paperless-storage
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: paperless
+spec:
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+  selector:
+    app: paperless

@@ -122,3 +122,17 @@ spec:
   name: snowmap
   owner: snowmap
   databaseReclaimPolicy: retain
+---
+# Paperless-ngx (apps/paperless) - single database, no extensions needed.
+# Document files live on NFS (apps/paperless); a full restore needs this
+# database (Barman backup) AND the restic repo from apps/paperless-k8up.
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: paperless
+spec:
+  cluster:
+    name: general-postgres
+  name: paperless
+  owner: paperless
+  databaseReclaimPolicy: retain

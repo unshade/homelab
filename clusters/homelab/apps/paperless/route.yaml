@@ -1,0 +1,26 @@
+---
+# Public hostname, protected by Paperless' own login (same as immich/umami).
+# No authentik forward-auth: it would break the mobile apps and API tokens.
+# Turn on two-factor in Paperless (profile page) after the first login.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: paperless
+spec:
+  parentRefs:
+    - name: main
+      namespace: envoy-gateway-system
+      sectionName: https
+  hostnames:
+    - "paperless.nstnr.com"
+  rules:
+    - backendRefs:
+        - group: ""
+          kind: Service
+          name: paperless
+          port: 80
+          weight: 1
+      matches:
+        - path:
+            type: PathPrefix
+            value: /

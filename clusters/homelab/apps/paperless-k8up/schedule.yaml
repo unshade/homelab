@@ -1,0 +1,70 @@
+---
+# Off-site backup of the Paperless documents (originals, archive PDFs,
+# thumbnails, consume inbox) from the NFS PVC `paperless-storage` to the
+# Infomaniak Swiss Backup bucket `paperless`, as an encrypted restic
+# repository. The database (metadata, tags, users) is covered separately by
+# the general-postgres CNPG/Barman backup; a full restore needs both.
+#
+# Backs up the PVC paperless/paperless-storage only (the one PVC annotated for
+# K8up; the operator ignores all others). K8up mounts it read-only. Never
+# create a K8up Restore targeting that PVC - restore into a scratch PVC.
+#
+# Timing (UTC cluster time): CNPG + Longhorn 03:00, this backup 04:00 (Immich's
+# is 04:30), prune/check on Sundays after Immich's. `prune` only deletes old
+# restic snapshots inside the S3 bucket, never the NAS data. The repo password
+# lives in restic-secret-sops.yaml: keep a copy outside the cluster, without
+# it the backup is unreadable.
+apiVersion: k8up.io/v1
+kind: Schedule
+metadata:
+  name: paperless-storage
+spec:
+  backend:
+    s3:
+      endpoint: https://s3.swiss-backup02.infomaniak.com
+      bucket: paperless
+      accessKeyIDSecretRef:
+        name: paperless-backup-s3
+        key: ACCESS_KEY_ID
+      secretAccessKeySecretRef:
+        name: paperless-backup-s3
+        key: ACCESS_SECRET_KEY
+    repoPasswordSecretRef:
+      name: paperless-backup-restic
+      key: password
+  backup:
+    schedule: "0 4 * * *"
+    successfulJobsHistoryLimit: 3
+    failedJobsHistoryLimit: 3
+    # Explicit: the chart's globalResources were not applied to job pods.
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: "1"
+        memory: 1Gi
+  prune:
+    schedule: "0 7 * * 0"
+    retention:
+      keepDaily: 7
+      keepWeekly: 4
+      keepMonthly: 12
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: "1"
+        memory: 1Gi
+  check:
+    schedule: "30 7 * * 0"
+    successfulJobsHistoryLimit: 3
+    failedJobsHistoryLimit: 3
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: "1"
+        memory: 1Gi

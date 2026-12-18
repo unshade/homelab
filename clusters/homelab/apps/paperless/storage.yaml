@@ -1,0 +1,41 @@
+---
+# Documents: originals, thumbnails, archive PDFs AND the consume inbox. On NFS
+# (the nas ZFS pool), dynamically provisioned by the `nfs` StorageClass into
+# /Main/data/paperless-paperless-storage (Retain + onDelete: retain, so
+# deleting the PVC never deletes the files). Size is nominal, NFS does not
+# enforce it.
+#
+# Off-site backup: the annotation opts this PVC into K8up (the operator runs
+# with skipWithoutAnnotation, see apps/k8up), configured in apps/paperless-k8up.
+# K8up mounts it read-only. Never point a K8up Restore at this PVC: restore
+# into a scratch PVC instead.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: paperless-storage
+  annotations:
+    k8up.io/backup: "true"
+spec:
+  storageClassName: nfs
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 100Gi
+---
+# Paperless "data" dir: full-text search index, classifier model, celery beat
+# schedule. Small, lock/fsync-heavy and fully rebuildable from the database +
+# documents (`document_index reindex`), so it lives on Longhorn (block
+# storage, not NFS) and is covered by the daily Longhorn S3 backup like every
+# other Longhorn volume. Not annotated for K8up on purpose.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: paperless-data
+spec:
+  storageClassName: longhorn-replicated
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
