@@ -17,8 +17,12 @@ data:
     defaults
         mode tcp
         timeout connect 5s
-        timeout client 30s
-        timeout server 30s
+        # Must exceed websocket keepalive intervals (Paperless-ngx heartbeats
+        # every 30s; 30s here raced it and dropped the connection). Keep in
+        # sync with vps/haproxy/haproxy.cfg. The pod does not hot-reload this
+        # ConfigMap: roll the deployment after changing it.
+        timeout client 2m
+        timeout server 2m
         log stdout format raw local0
         option tcplog
 
