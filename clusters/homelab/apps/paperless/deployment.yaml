@@ -84,6 +84,12 @@ spec:
               value: "60"
             - name: PAPERLESS_CONSUMER_RECURSIVE
               value: "true"
+            # Reject exact duplicates (same file checksum): a copy dropped in the
+            # consume dir is DELETED, a web/API upload fails with "duplicate of
+            # <title> (#id)". Paperless 3.x imports duplicates by default. Also
+            # matches documents in the trash, so empty it before re-importing.
+            - name: PAPERLESS_CONSUMER_DELETE_DUPLICATES
+              value: "true"
             # --- web / proxy (TLS ends at Envoy Gateway) ---
             - name: PAPERLESS_URL
               value: https://paperless.nstnr.com
