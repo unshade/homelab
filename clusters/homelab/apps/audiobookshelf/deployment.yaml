@@ -1,0 +1,122 @@
+---
+# Audiobookshelf (audiobookshelf.org) - audiobook and podcast server.
+#   - database: SQLite in /config (Longhorn PVC, never NFS)
+#   - covers/cache/logs/own backups: /metadata (Longhorn PVC)
+#   - audio files: /audiobooks (NFS PVC)
+# No Postgres/Redis: a single container. Runs as uid 1000 (the image supports
+# `user:` per its docker docs) on a high port so no privileged-port capability
+# is needed. Public at audiobooks.nstnr.com (route.yaml), behind the app's own
+# login / OIDC.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: audiobookshelf
+  labels:
+    app: audiobookshelf
+spec:
+  replicas: 1
+  # Recreate: RWO volumes holding a SQLite database, never two writers.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: audiobookshelf
+  template:
+    metadata:
+      labels:
+        app: audiobookshelf
+    spec:
+      automountServiceAccountToken: false
+      # Same precaution as paperless: a Service named like the app injects
+      # <NAME>_PORT=tcp://... style variables into the pod.
+      enableServiceLinks: false
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: audiobookshelf
+          image: ghcr.io/advplyr/audiobookshelf:3.0.0@sha256:fa87af8f53744247b52ccefbfa7a99e825eb561acad2012e41fe562387db97ef
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          env:
+            - name: TZ
+              value: Europe/Paris
+            - name: PORT
+              value: "8080"
+            # v3 serves the app under /audiobookshelf when this is UNSET
+            # (`ROUTER_BASE_PATH ?? '/audiobookshelf'`). An empty value means
+            # "no base path", i.e. served at the root of the hostname.
+            - name: ROUTER_BASE_PATH
+              value: ""
+            # CONFIG_PATH=/config and METADATA_PATH=/metadata are already set
+            # by the image.
+          ports:
+            - name: http
+              containerPort: 8080
+          # /healthcheck is registered on the router, so it lives under
+          # ROUTER_BASE_PATH (the root here).
+          startupProbe:
+            httpGet:
+              path: /healthcheck
+              port: http
+            periodSeconds: 10
+            # first start creates the database and runs migrations
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /healthcheck
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthcheck
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              # ffmpeg (chapter/cover extraction, transcoding) can spike
+              cpu: "2"
+              memory: 2Gi
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: metadata
+              mountPath: /metadata
+            - name: audiobooks
+              mountPath: /audiobooks
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: audiobookshelf-config
+        - name: metadata
+          persistentVolumeClaim:
+            claimName: audiobookshelf-metadata
+        - name: audiobooks
+          persistentVolumeClaim:
+            claimName: audiobookshelf-audiobooks
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: audiobookshelf
+spec:
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+  selector:
+    app: audiobookshelf

@@ -1,0 +1,52 @@
+---
+# The audio files. On NFS (the nas ZFS pool), dynamically provisioned by the
+# `nfs` StorageClass into /Main/data/audiobookshelf-audiobookshelf-audiobooks
+# (Retain + onDelete: retain, so deleting the PVC never deletes the files).
+# Put the books there from the NAS, or use the app's Upload page; it mounts
+# this as /audiobooks read-write (the web upload creates the Author/Title
+# folders itself, and needs write access).
+# Size is nominal, NFS does not enforce it.
+#
+# NOT backed up off-site on purpose (no k8up.io/backup annotation): the books
+# are replaceable, and the ZFS raidz1 pool already protects against a disk loss.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: audiobookshelf-audiobooks
+spec:
+  storageClassName: nfs
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 200Gi
+---
+# /config: the SQLite database (users, libraries, listening progress). The
+# upstream docs are explicit that this must NOT be on a network filesystem
+# (SQLite over NFS looks fine, then corrupts), hence Longhorn block storage.
+# Covered by the daily Longhorn S3 backup like every other Longhorn volume.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: audiobookshelf-config
+spec:
+  storageClassName: longhorn-replicated
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+# /metadata: cover/author images, stream cache, logs and the app's own
+# scheduled backups of the database. Also Longhorn (many small files).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: audiobookshelf-metadata
+spec:
+  storageClassName: longhorn-replicated
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi

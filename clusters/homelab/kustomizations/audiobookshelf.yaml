@@ -1,0 +1,20 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: audiobookshelf
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./clusters/homelab/apps/audiobookshelf
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  # No SOPS secrets: the OIDC client secret is entered in the app's UI and
+  # stored in its database.
+  dependsOn:
+    - name: gateway-config
+    - name: longhorn
+    - name: nfs-csi
