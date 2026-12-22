@@ -47,7 +47,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: migrate
-          image: ghcr.io/unshade/snowmap-api:0.6.0@sha256:6c4b982f17720f2e751ac31a98edec69df82a01d73192f6a84a77c165a25aedb
+          image: ghcr.io/unshade/snowmap-api:0.8.0@sha256:b010513dabf1b9e0b186be7c18f4353188650009dcf6ff3730cba0b71689952f
           args: ["migrate", "up"]
           securityContext:
             allowPrivilegeEscalation: false
@@ -68,7 +68,7 @@ spec:
               memory: 128Mi
       containers:
         - name: api
-          image: ghcr.io/unshade/snowmap-api:0.6.0@sha256:6c4b982f17720f2e751ac31a98edec69df82a01d73192f6a84a77c165a25aedb
+          image: ghcr.io/unshade/snowmap-api:0.8.0@sha256:b010513dabf1b9e0b186be7c18f4353188650009dcf6ff3730cba0b71689952f
           args: ["serve"]
           securityContext:
             allowPrivilegeEscalation: false
