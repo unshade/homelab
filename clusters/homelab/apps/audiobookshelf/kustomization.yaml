@@ -8,4 +8,5 @@ resources:
   - deployment.yaml
   - route.yaml
   - network-policy.yaml
+  - node-patch.yaml
   - radar-exec.yaml

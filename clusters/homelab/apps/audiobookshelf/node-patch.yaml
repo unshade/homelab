@@ -1,0 +1,36 @@
+---
+# Preload script for the audiobookshelf container (NODE_OPTIONS=--require in
+# deployment.yaml). Node >= 18 answers 408 and closes any HTTP request that
+# takes longer than 300s (checked every 30s, so ~330s) to arrive. The web
+# upload sends a whole book in ONE multipart request, so on a home uplink
+# (~0.5 MB/s) anything above ~150 MB was cut at 330s (Envoy log: POST
+# /internal-api/items/upload -> 408 via_upstream after ~330s). Upstream does
+# not expose this setting, so disable the limit by wrapping http.createServer.
+#
+# TEMPORARY WORKAROUND - DELETE THIS FILE LATER. Known upstream bug:
+#   https://github.com/advplyr/audiobookshelf/issues/5721 (this exact 408)
+#   https://github.com/advplyr/audiobookshelf/issues/5501, #3746 (related)
+# Pending fix, open as of 2026-12-22 and NOT in v3.0.0:
+#   https://github.com/advplyr/audiobookshelf/pull/5693
+#   (adds the SERVER_REQUEST_TIMEOUT env var, in seconds; 0 disables it)
+# When a release containing #5693 is deployed:
+#   1. set env SERVER_REQUEST_TIMEOUT="0" (or a number of seconds) in
+#      deployment.yaml,
+#   2. remove the NODE_OPTIONS env var, the node-patch volume and its
+#      volumeMount from deployment.yaml,
+#   3. delete this file and its entry in kustomization.yaml.
+# Check on every Audiobookshelf version bump (Renovate PRs) whether #5693 is
+# in the release notes.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: audiobookshelf-node-patch
+data:
+  http-timeout.js: |
+    const http = require('http')
+    const createServer = http.createServer
+    http.createServer = function (...args) {
+      const server = createServer.apply(this, args)
+      server.requestTimeout = 0
+      return server
+    }
