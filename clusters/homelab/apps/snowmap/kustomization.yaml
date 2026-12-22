@@ -12,3 +12,4 @@ resources:
   - web.yaml
   - route.yaml
   - network-policy.yaml
+  - radar-jobs.yaml

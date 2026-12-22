@@ -1,0 +1,28 @@
+---
+# Lets Radar (ServiceAccount radar/radar) create Jobs in the snowmap namespace ONLY, so
+# `manage_cronjob trigger` on the osm-import CronJob (the one-off OSM seed run after a deploy)
+# works instead of returning rbac_denied. Radar's release grants no Job writes anywhere else;
+# this namespaced Role is the narrow opt-in, same pattern as apps/audiobookshelf/radar-exec.yaml.
+# Create only: it cannot update or delete Jobs; finished Jobs clean themselves up
+# (ttlSecondsAfterFinished in osm-import.yaml).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: radar-create-jobs
+rules:
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: radar-create-jobs
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: radar-create-jobs
+subjects:
+  - kind: ServiceAccount
+    name: radar
+    namespace: radar
