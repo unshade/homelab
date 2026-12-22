@@ -98,7 +98,16 @@ spec:
               mountPath: /metadata
             - name: audiobooks
               mountPath: /audiobooks
+            # v3.0.0 writes web-upload temp files to /metadata/tmp but never
+            # creates that directory (every upload failed with ENOENT on
+            # /metadata/tmp/tmp-*). An emptyDir creates it, and keeps large
+            # upload buffers off the 5Gi Longhorn metadata volume.
+            - name: upload-tmp
+              mountPath: /metadata/tmp
       volumes:
+        - name: upload-tmp
+          emptyDir:
+            sizeLimit: 20Gi
         - name: config
           persistentVolumeClaim:
             claimName: audiobookshelf-config

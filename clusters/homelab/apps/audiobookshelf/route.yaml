@@ -21,6 +21,13 @@ spec:
           name: audiobookshelf
           port: 80
           weight: 1
+      # The Gateway's default route timeout is 15s (measured: an idle
+      # Socket.IO long-poll gets a 504 at 15.3s). Real websockets are not
+      # affected, but the polling fallback, large book uploads and long audio
+      # downloads are single long requests. Same budget as jellyfin's route.
+      timeouts:
+        request: 18000s
+        backendRequest: 18000s
       matches:
         - path:
             type: PathPrefix
