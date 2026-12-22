@@ -66,7 +66,15 @@ spec:
   # hostnames automatically, but Radar is exposed through Authentik's
   # tailscale Ingress instead (apps/authentik/radar-tailscale-ingress.yaml),
   # which keeps the original Host header - so that hostname is listed here.
+  #
+  # Exec: the UI terminal works only where a namespaced Role grants the
+  # radar ServiceAccount pods/exec (today: audiobookshelf, see
+  # apps/audiobookshelf/radar-exec.yaml); rbac.podExec stays false. The MCP
+  # `exec_pod` tool is kept OFF deliberately (mcp.execTools: false): AI
+  # agents get read access and workload restart/scale only, never a shell.
   values:
+    mcp:
+      execTools: false
     allowedHosts:
       - radar.moose-pogona.ts.net
     rbac:

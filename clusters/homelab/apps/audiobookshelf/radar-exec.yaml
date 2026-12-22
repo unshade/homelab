@@ -1,0 +1,28 @@
+---
+# Lets Radar's UI terminal (Exec button) open a shell in the audiobookshelf
+# pods ONLY. Radar's release grants no exec anywhere (rbac.podExec: false);
+# this namespaced Role is the narrow opt-in. Add the same pair to another
+# namespace to extend it. The MCP `exec_pod` tool stays off on purpose
+# (mcp.execTools: false in apps/radar/release.yaml), so AI agents using the
+# MCP cannot run commands even though the service account can exec here.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: radar-pod-exec
+rules:
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    verbs: ["create", "get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: radar-pod-exec
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: radar-pod-exec
+subjects:
+  - kind: ServiceAccount
+    name: radar
+    namespace: radar
