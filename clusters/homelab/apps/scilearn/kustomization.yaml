@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: scilearn
+
+# Only the static web site: the scilearn api serves health checks only in v0 and the site
+# never calls it, so it is not deployed (no database needed yet).
+resources:
+  - namespace.yaml
+  - web.yaml
+  - route.yaml
+  - network-policy.yaml

@@ -35,3 +35,4 @@ resources:
   - ./kustomizations/radar.yaml
   - ./kustomizations/website.yaml
   - ./kustomizations/snowmap.yaml
+  - ./kustomizations/scilearn.yaml

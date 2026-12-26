@@ -25,9 +25,8 @@ spec:
       main:
         containers:
           main:
-            # Chart 0.13.1 (latest available) still defaults to v3.0.0 —
-            # it hasn't been bumped for the v3.0.1-v3.0.3 patch releases.
-            # Pin the actual image tag until the chart catches up.
+            # Chart 0.14.0 defaults to v4.0.0 too; the tag is kept here so
+            # Renovate can bump it independently of the chart.
             image:
               # renovate: datasource=docker depName=ghcr.io/immich-app/immich-server
               tag: v4.0.1
