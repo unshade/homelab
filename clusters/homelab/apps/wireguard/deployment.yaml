@@ -35,7 +35,7 @@ spec:
               readOnly: true
       containers:
         - name: haproxy
-          image: haproxy:lts-alpine@sha256:eb760ad68bff4bef110822057c299adf13919dcf21bcd4883e16516e8c7f9388
+          image: haproxy:lts-alpine@sha256:a5133f3b28da78d45e08efb86ab5d44866ee53138d0faf54aa7ddf1f0f590913
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
