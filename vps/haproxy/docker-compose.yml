@@ -1,6 +1,6 @@
 services:
   haproxy:
-    image: haproxy:lts-alpine@sha256:eb760ad68bff4bef110822057c299adf13919dcf21bcd4883e16516e8c7f9388
+    image: haproxy:lts-alpine@sha256:3b41d541392187c5cacf411a92e79e91201c250c1b89a501459a13ea0c042f25
     container_name: haproxy
     restart: unless-stopped
     # host networking: needs to bind the public IP on 80/443 directly, and
